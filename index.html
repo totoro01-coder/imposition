@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사철 터잡기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 구성: 위에 공통 설정 한 줄, 아래에 책 두 권을 나란히(좁으면 세로). 책 1은 파랑, 책 2는 분홍 잉크로 구분 */
+:root {
+  --paper: #f2f4f8;
+  --card: #ffffff;
+  --ink: #14181f;
+  --muted: #566070;
+  --line: #d8dde6;
+  --a: #0a6cb5;
+  --a-soft: #e2eff9;
+  --b: #cc1f7a;
+  --b-soft: #fce5f0;
+  --bad: #b3261e;
+  --bad-soft: #fdecea;
+  --warn: #8a5a00;
+  --warn-soft: #fff3d6;
+  --ok: #1d7a4a;
+  --font: "IBM Plex Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1217; --card: #171c23; --ink: #e8ebf0; --muted: #9ba5b3; --line: #2a313b;
+    --a: #66b2ee; --a-soft: #12304a; --b: #ff80c2; --b-soft: #471a33;
+    --bad: #ff8f86; --bad-soft: #3b1b19; --warn: #f1c46a; --warn-soft: #3a2d0f; --ok: #62d596;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1217; --card: #171c23; --ink: #e8ebf0; --muted: #9ba5b3; --line: #2a313b;
+  --a: #66b2ee; --a-soft: #12304a; --b: #ff80c2; --b-soft: #471a33;
+  --bad: #ff8f86; --bad-soft: #3b1b19; --warn: #f1c46a; --warn-soft: #3a2d0f; --ok: #62d596;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper); color: var(--ink); font: 400 15px/1.55 var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 15px; font-weight: 600; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 28px 16px 72px; display: flex; flex-direction: column; gap: 16px; }
+.top { display: flex; flex-direction: column; gap: 8px; max-width: 70ch; }
+.lede { color: var(--muted); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+
+/* 공통 설정 */
+.common { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.f > .lab, .lab { font-size: 13px; font-weight: 500; color: var(--muted); }
+.fin { color: var(--muted); font-size: 13.5px; }
+.fin b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+input[type="number"], input[type="text"], select {
+  font: inherit; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; min-width: 0; height: 36px;
+}
+input[type="number"] { width: 84px; font-variant-numeric: tabular-nums; }
+input[type="text"] { width: 100%; font-family: var(--mono); }
+select { padding-right: 24px; }
+input:focus-visible, select:focus-visible, button:focus-visible, .seg input:focus-visible + span, .drop:focus-within {
+  outline: 2px solid var(--acc, var(--a)); outline-offset: 2px;
+}
+.inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chip {
+  font: 500 13px var(--font); border: 1px solid var(--line); background: transparent; color: var(--ink);
+  border-radius: 999px; padding: 4px 11px; cursor: pointer; height: 30px;
+}
+.chip:hover { border-color: var(--muted); }
+.chip.on { border-color: var(--a); background: var(--a-soft); font-weight: 600; }
+.check { display: flex; align-items: center; gap: 8px; height: 36px; cursor: pointer; }
+.check input { width: 17px; height: 17px; accent-color: var(--a); }
+
+/* 분절 선택 */
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg label { position: relative; cursor: pointer; flex: 1 1 auto; min-width: 0; }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 7px 13px; font-size: 14px; background: var(--card); text-align: center; height: 100%; }
+.seg label + label span { border-left: 1px solid var(--line); }
+@media (max-width: 480px) { .seg label { flex-basis: 100%; } .seg label + label span { border-left: 0; border-top: 1px solid var(--line); } }
+.seg input:checked + span { background: var(--acc, var(--a)); color: #fff; font-weight: 500; }
+:root[data-theme="dark"] .seg input:checked + span { color: #0e1217; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg input:checked + span { color: #0e1217; } }
+.hint { font-size: 13px; color: var(--muted); max-width: 62ch; }
+
+/* 책 카드 */
+.books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 920px) { .books { grid-template-columns: minmax(0, 1fr); } }
+.book { --acc: var(--a); --acc-soft: var(--a-soft); display: flex; flex-direction: column; gap: 14px; border-top: 4px solid var(--acc); }
+.book[data-i="1"] { --acc: var(--b); --acc-soft: var(--b-soft); }
+.bhead { display: flex; flex-direction: column; gap: 4px; }
+.bhead input.name {
+  font: 700 20px var(--font); border: 1px solid transparent; background: transparent; padding: 2px 6px; margin-left: -6px;
+  width: 100%; height: auto; border-radius: 6px; color: var(--ink);
+}
+.bhead input.name:hover { border-color: var(--line); }
+.sum { color: var(--muted); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.fields .wide { grid-column: 1 / -1; }
+@media (max-width: 480px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+.custom { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.custom[hidden] { display: none; }
+.sizesrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sizesrow input[type="text"] { flex: 1 1 160px; }
+.btn {
+  font: 500 14px var(--font); border-radius: 8px; height: 38px; padding: 0 16px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
+:root[data-theme="dark"] .btn.primary { color: #0e1217; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #0e1217; } }
+.btn.small { height: 30px; padding: 0 11px; font-size: 13px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* 알림: 틀린 경우에만 보인다 */
+.notes-list { display: flex; flex-direction: column; gap: 6px; }
+.note { border-radius: 8px; padding: 8px 11px; font-size: 13.5px; border-left: 4px solid; }
+.note.error { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); }
+.note.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--ink); }
+.note.info { background: var(--acc-soft); border-color: var(--acc); }
+
+/* 파일 */
+.drop {
+  display: flex; flex-direction: column; gap: 2px; align-items: center; text-align: center; cursor: pointer;
+  border: 1.5px dashed var(--line); border-radius: 10px; padding: 14px 12px; background: transparent;
+}
+.drop:hover, .drop.over { border-color: var(--acc); background: var(--acc-soft); }
+.drop b { font-weight: 600; }
+.drop small { color: var(--muted); font-size: 12.5px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.filelist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.file { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.file .fn { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.file .meta { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 4px 6px; border-radius: 6px; }
+.x:hover { color: var(--bad); }
+
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.status { color: var(--muted); font-size: 13.5px; }
+.outs { display: flex; flex-direction: column; gap: 6px; }
+.out { display: flex; gap: 10px; align-items: center; background: var(--acc-soft); border-radius: 8px; padding: 8px 10px; flex-wrap: wrap; }
+.out .fn { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.out .meta { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+/* 접지 배치 미리보기 */
+details.pv { border-top: 1px solid var(--line); padding-top: 10px; }
+details.pv > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.sig { margin-top: 10px; }
+.sig > summary { cursor: pointer; font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sig > summary b { color: var(--acc); font-weight: 600; }
+.sheets { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.sheetrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sheetrow .sl { width: 76px; font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.face { display: flex; flex-direction: column; gap: 3px; }
+.face small { font-size: 11.5px; color: var(--muted); }
+.mini {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 128px; border: 1px solid var(--muted);
+  background: var(--card); font: 500 15px var(--mono); color: var(--acc); font-variant-numeric: tabular-nums;
+}
+.mini::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed var(--line); }
+.mini span { display: grid; place-items: center; }
+.mini.rot span { transform: rotate(180deg); }
+.pvnote { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+.guide ul { margin: 8px 0 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13.5px; }
+.guide b { color: var(--ink); font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .drop, .btn, .chip { transition: border-color 0.12s, background-color 0.12s; }
+}
+
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <h1>사철 터잡기</h1>
+    <p class="lede">쪽수와 접지를 넣으면 종이 앞뒷면에 어떤 쪽이 어디에 앉는지 보여 주고, 원본 PDF를 그대로 재배치한 인쇄용 PDF를 만들어 줘요. 파일은 이 브라우저 밖으로 나가지 않아요.</p>
+  </header>
+
+  <section class="card common" aria-labelledby="common-h">
+    <h2 id="common-h">공통 설정</h2>
+    <div class="row">
+      <div class="f">
+        <span class="lab" id="rtl-lab">읽는 방향</span>
+        <div class="seg" role="radiogroup" aria-labelledby="rtl-lab">
+          <label><input type="radio" name="rtl" value="ltr"><span>좌철 (첫 쪽이 오른쪽 면)</span></label>
+          <label><input type="radio" name="rtl" value="rtl"><span>우철 (첫 쪽이 왼쪽 면)</span></label>
+        </div>
+      </div>
+      <div class="f">
+        <label class="lab" for="trim">재단 여백 (mm)</label>
+        <div class="inline">
+          <input id="trim" type="number" min="0" max="30" step="0.5">
+          <button type="button" class="chip" data-trim="3">3</button>
+          <button type="button" class="chip" data-trim="5">5</button>
+          <button type="button" class="chip" data-trim="0">없음</button>
+        </div>
+      </div>
+      <div class="f">
+        <span class="lab">표식</span>
+        <label class="check" for="marks"><input id="marks" type="checkbox"> 재단선·접는 선·접지 라벨 넣기</label>
+      </div>
+    </div>
+    <p class="fin" id="fin"></p>
+  </section>
+
+  <div class="books" id="books"></div>
+
+  <section class="card guide" aria-labelledby="guide-h">
+    <h2 id="guide-h">인쇄할 때 확인할 것</h2>
+    <ul>
+      <li>출력 PDF는 종이 한 장마다 <b>앞면, 뒷면</b> 순서로 들어 있어요. 홀수 쪽이 앞면, 짝수 쪽이 뒷면이에요.</li>
+      <li>리소는 가장자리 몇 mm가 인쇄되지 않아요. 재단 표식이 안 보이면 <b>재단 여백이 그 인쇄 불가 영역보다 큰지</b> 확인하세요.</li>
+      <li>디지털 인쇄는 기계마다 뒷면을 뒤집는 방식이 달라요. 본 인쇄 전에 <b>방향 테스트 시트</b>를 한 장 먼저 뽑아 보세요.</li>
+      <li>접지는 <b>종이 1(가장 바깥)</b>부터 차례로 안쪽에 끼워 접어요.</li>
+    </ul>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+if (!window.PDFLib) { document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"><\/script>'); }
+</script>
+<script>
+/* 사철 터잡기 엔진: 쪽 배치 계산 + pdf-lib로 원본 쪽을 그대로 재배치
+ * 브라우저(전역 PDFLib)와 Node(require) 양쪽에서 같은 코드를 씁니다. */
+(function (root) {
+  'use strict';
+
+  var MM = 72 / 25.4;
+
+  /* ---------- 1. 접지 구성 ---------- */
+
+  // 쪽수 N을 base쪽 접지로 나누고 남는 쪽은 작은 접지 하나로 만든다.
+  function planSignatures(N, base, smallPos) {
+    base = base || 16;
+    if (!(N > 0)) return [];
+    var full = Math.floor(N / base);
+    var r = N - full * base;
+    var sizes = [];
+    for (var i = 0; i < full; i++) sizes.push(base);
+    if (r > 0) {
+      var rr = r % 4 === 0 ? r : Math.ceil(r / 4) * 4;
+      if (smallPos === 'start') sizes.unshift(rr); else sizes.push(rr);
+    }
+    return sizes;
+  }
+
+  // 틀린 경우만 알려 준다. 문제가 없으면 빈 배열.
+  function validateComposition(N, sizes) {
+    var out = [];
+    if (!(N > 0)) {
+      out.push({ level: 'error', msg: '쪽수를 입력해 주세요.' });
+      return out;
+    }
+    if (N % 4 !== 0) {
+      var down = N - (N % 4), up = down + 4;
+      out.push({ level: 'error', msg: N + '쪽은 4의 배수가 아니에요. 종이 한 장이 4쪽이라 ' + down + '쪽이나 ' + up + '쪽이어야 해요.' });
+    }
+    var bad = sizes.filter(function (s) { return !(s > 0) || s % 4 !== 0; });
+    if (bad.length) out.push({ level: 'error', msg: '접지 크기는 4의 배수여야 해요 (' + bad.join(', ') + ').' });
+    var sum = sizes.reduce(function (a, b) { return a + b; }, 0);
+    if (N % 4 === 0 && !bad.length && sum !== N) {
+      out.push({ level: 'error', msg: '접지 합계가 ' + sum + '쪽이에요. 쪽수 ' + N + '쪽과 같아야 해요.' });
+    }
+    return out;
+  }
+
+  /* ---------- 2. 장(종이)별 앞뒷면 배치 ----------
+   * 좌철 기준, 종이를 세로축으로 뒤집어 뒷면을 보는 경우의 "실제로 보이는 배치"를 돌려준다.
+   * front/back = [왼쪽 쪽, 오른쪽 쪽], 번호는 책 전체 기준 1부터. */
+  function imposeSheets(sizes, rtl) {
+    var sheets = [], start = 0;
+    sizes.forEach(function (n, si) {
+      var k = n / 4;
+      for (var j = 1; j <= k; j++) {
+        var fL = start + n - 2 * j + 2, fR = start + 2 * j - 1;
+        var bL = start + 2 * j, bR = start + n - 2 * j + 1;
+        var front = [fL, fR], back = [bL, bR];
+        if (rtl) { front = [fR, fL]; back = [bR, bL]; }
+        sheets.push({
+          sig: si + 1, sigCount: sizes.length, sigSize: n,
+          sheet: j, sheetCount: k, front: front, back: back
+        });
+      }
+      start += n;
+    });
+    return sheets;
+  }
+
+  /* ---------- 3. 용지 위 기하 ---------- */
+
+  function computeGeometry(o) {
+    // o: sheetW, sheetH, pageW, pageH (mm). 쪽 둘이 가로로 놓이는 "블록"을 용지 가운데에 둔다.
+    var blockW = o.pageW * 2, blockH = o.pageH, eps = 0.6;
+    if (blockW > o.sheetW + eps || blockH > o.sheetH + eps) {
+      throw new Error('쪽 두 개를 나란히 놓은 크기(' + round1(blockW) + '×' + round1(blockH) + 'mm)가 용지(' +
+        round1(o.sheetW) + '×' + round1(o.sheetH) + 'mm)보다 커요. 용지 크기나 PDF 쪽 크기를 확인해 주세요.');
+    }
+    return {
+      sheetW: o.sheetW, sheetH: o.sheetH, pageW: o.pageW, pageH: o.pageH,
+      blockW: blockW, blockH: blockH,
+      x0: Math.max(0, (o.sheetW - blockW) / 2), y0: Math.max(0, (o.sheetH - blockH) / 2),
+      fold: o.sheetW / 2
+    };
+  }
+
+  function round1(v) { return Math.round(v * 10) / 10; }
+
+  // 도련·재단 표시가 들어 있는 PDF는 TrimBox(재단 크기)를 쓰고, 없으면 CropBox/MediaBox를 쓴다.
+  function boxOf(page) {
+    var b;
+    try { b = page.getTrimBox(); } catch (e) {
+      try { b = page.getCropBox(); } catch (e2) { b = page.getMediaBox(); }
+    }
+    return { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height, width: b.width, height: b.height };
+  }
+
+  function asciiLabel(s) { return String(s).replace(/[^\x20-\x7e]/g, '?'); }
+
+  /* ---------- 4. PDF 만들기 ---------- */
+
+  async function imposeDocument(o) {
+    var L = o.PDFLib || root.PDFLib;
+    var PDFDocument = L.PDFDocument, StandardFonts = L.StandardFonts, grayscale = L.grayscale;
+    var srcPages = o.srcDoc.getPages();
+    var warnings = [];
+    if (!srcPages.length) throw new Error('PDF에 쪽이 없어요.');
+
+    var ref = boxOf(srcPages[0]);
+    var pageWmm = o.pageWmm || ref.width / MM, pageHmm = o.pageHmm || ref.height / MM;
+    var g = computeGeometry({ sheetW: o.sheetWmm, sheetH: o.sheetHmm, pageW: pageWmm, pageH: pageHmm });
+    var sheetWpt = g.sheetW * MM, sheetHpt = g.sheetH * MM;
+    var slotWpt = g.pageW * MM, slotHpt = g.pageH * MM;
+    var foldPt = g.fold * MM, y0pt = g.y0 * MM;
+
+    var sheets = imposeSheets(o.sizes, !!o.rtl);
+    var flipH = o.flip === 'h';
+
+    // 어느 쪽이 어느 칸(L/R)에 들어가는지 먼저 정해서, 원본보다 큰 쪽만 칸 크기로 잘라 임베드한다.
+    var slotOf = {};
+    sheets.forEach(function (s) {
+      slotOf[s.front[0]] = 'L'; slotOf[s.front[1]] = 'R';
+      slotOf[s.back[0]] = 'L'; slotOf[s.back[1]] = 'R';
+    });
+    var toEmbed = [], boxes = [], info = {};
+    var rotatedPages = [];
+    for (var p = 1; p <= o.N; p++) {
+      if (p > srcPages.length) continue;
+      var sp = srcPages[p - 1];
+      // 내용이 아예 없는 빈 쪽(Contents 없음)은 임베드할 수 없으니 빈 칸으로 둔다.
+      if (!sp.node.Contents()) continue;
+      if (sp.getRotation().angle % 360 !== 0) rotatedPages.push(p);
+      var b = boxOf(sp);
+      var left = b.left, right = b.right, bottom = b.bottom, top = b.top;
+      if (b.width > slotWpt + 0.5) {
+        if (slotOf[p] === 'L') left = right - slotWpt; else right = left + slotWpt;
+      }
+      if (b.height > slotHpt + 0.5) {
+        var cut = (b.height - slotHpt) / 2;
+        bottom += cut; top = bottom + slotHpt;
+      }
+      info[p] = { idx: toEmbed.length, w: right - left, h: top - bottom };
+      toEmbed.push(sp);
+      boxes.push({ left: left, bottom: bottom, right: right, top: top });
+    }
+    if (rotatedPages.length) warnings.push('회전된 쪽이 있어요 (' + rotatedPages.slice(0, 5).join(', ') + (rotatedPages.length > 5 ? ' …' : '') + '). 위치가 어긋날 수 있어요.');
+    if (o.N > srcPages.length) warnings.push('PDF가 ' + srcPages.length + '쪽뿐이라 ' + (srcPages.length + 1) + '쪽부터 ' + o.N + '쪽까지는 빈 칸으로 남아요.');
+    if (srcPages.length > o.N) warnings.push('PDF의 ' + (o.N + 1) + '쪽부터는 쓰지 않아요.');
+
+    var out = await PDFDocument.create();
+    var font = await out.embedFont(StandardFonts.Helvetica);
+    var embedded = toEmbed.length ? await out.embedPages(toEmbed, boxes) : [];
+
+    var black = grayscale(0);
+    var trim = Math.max(0, o.trimMm || 0);
+
+    function drawLineMm(page, x1, y1, x2, y2, dash) {
+      page.drawLine({
+        start: { x: x1 * MM, y: y1 * MM }, end: { x: x2 * MM, y: y2 * MM },
+        thickness: 0.3, color: black, dashArray: dash ? [1.6, 1.2] : undefined
+      });
+    }
+
+    function drawMarks(page) {
+      var gap = 1, maxLen = 5, edge = 0.5;
+      var left = g.x0 + trim, right = g.x0 + g.blockW - trim;
+      var bottom = g.y0 + trim, top = g.y0 + g.blockH - trim;
+      var lenL = Math.min(maxLen, left - edge - gap), lenR = Math.min(maxLen, g.sheetW - right - edge - gap);
+      var lenB = Math.min(maxLen, bottom - edge - gap), lenT = Math.min(maxLen, g.sheetH - top - edge - gap);
+      var ok = function (v) { return v >= 0.8; };
+      // 가로 눈금(머리·발 재단선 높이), 세로 눈금(책배 재단선 위치)
+      [top, bottom].forEach(function (y) {
+        if (ok(lenL)) drawLineMm(page, left - gap - lenL, y, left - gap, y);
+        if (ok(lenR)) drawLineMm(page, right + gap, y, right + gap + lenR, y);
+      });
+      [left, right].forEach(function (x) {
+        if (ok(lenT)) drawLineMm(page, x, top + gap, x, top + gap + lenT);
+        if (ok(lenB)) drawLineMm(page, x, bottom - gap - lenB, x, bottom - gap);
+      });
+      // 접는 선(점선)
+      if (ok(lenT)) drawLineMm(page, g.fold, top + gap, g.fold, top + gap + lenT, true);
+      if (ok(lenB)) drawLineMm(page, g.fold, bottom - gap - lenB, g.fold, bottom - gap, true);
+    }
+
+    function drawLabel(page, text) {
+      var top = g.y0 + g.blockH - trim;
+      var room = g.sheetH - top;
+      if (room < 2.6) return;
+      page.drawText(asciiLabel(text), {
+        x: (g.x0 + trim + 4) * MM, y: (top + 0.9) * MM, size: 5, font: font, color: black
+      });
+    }
+
+    var layer = o.layerLabel ? ' / ' + o.layerLabel : '';
+    var tag = o.bookLabel || 'BOOK 1';
+
+    sheets.forEach(function (s) {
+      ['front', 'back'].forEach(function (face) {
+        var page = out.addPage([sheetWpt, sheetHpt]);
+        var rotate = face === 'back' && flipH;
+        if (rotate) page.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(-1, 0, 0, -1, sheetWpt, sheetHpt));
+        var pair = s[face];
+        ['L', 'R'].forEach(function (slot, i) {
+          var pn = pair[i];
+          var e = info[pn];
+          if (!e) return;
+          var w = e.w, h = e.h;
+          var x = slot === 'L' ? foldPt - w : foldPt;
+          var y = y0pt + (slotHpt - h) / 2;
+          page.drawPage(embedded[e.idx], { x: x, y: y, width: w, height: h });
+        });
+        if (o.marks !== false && (trim > 0 || g.x0 > 1 || g.y0 > 1)) drawMarks(page);
+        if (o.labels !== false) {
+          drawLabel(page, tag + layer + ' / SIG ' + s.sig + '-' + s.sigCount + ' / SHEET ' + s.sheet + '-' + s.sheetCount + ' / ' + (face === 'front' ? 'FRONT' : 'BACK'));
+        }
+        if (rotate) page.pushOperators(L.popGraphicsState());
+      });
+    });
+
+    out.setTitle(o.title || '터잡기');
+    out.setProducer('사철 터잡기 도우미');
+    out.setCreator('사철 터잡기 도우미');
+    var bytes = await out.save();
+    return { bytes: bytes, pageCount: out.getPageCount(), sheetCount: sheets.length, warnings: warnings, geometry: g };
+  }
+
+  /* ---------- 5. 방향 확인용 테스트 시트 ---------- */
+
+  async function buildTestSource(L, pageWmm, pageHmm, rtl) {
+    var doc = await L.PDFDocument.create();
+    var bold = await doc.embedFont(L.StandardFonts.HelveticaBold);
+    var reg = await doc.embedFont(L.StandardFonts.Helvetica);
+    var black = L.grayscale(0), mid = L.grayscale(0.55);
+    var w = pageWmm * MM, h = pageHmm * MM;
+    for (var p = 1; p <= 4; p++) {
+      var page = doc.addPage([w, h]);
+      // 등(접히는 쪽) 가장자리 막대: 좌철이면 홀수쪽은 왼쪽, 짝수쪽은 오른쪽
+      var spineLeft = rtl ? (p % 2 === 0) : (p % 2 === 1);
+      var bar = 5 * MM;
+      page.drawRectangle({ x: spineLeft ? 0 : w - bar, y: 0, width: bar, height: h, color: black });
+      var label = 'SPINE';
+      var ls = 9, lw = reg.widthOfTextAtSize(label, ls);
+      page.drawText(label, {
+        x: spineLeft ? bar + 3 * MM + ls : w - bar - 3 * MM, y: h / 2 - lw / 2, size: ls, font: reg, color: black,
+        rotate: L.degrees(90)
+      });
+      var num = String(p), ns = 230, nw = bold.widthOfTextAtSize(num, ns);
+      page.drawText(num, { x: w / 2 - nw / 2, y: h / 2 - ns * 0.36, size: ns, font: bold, color: black });
+      // 위쪽 화살표
+      var ax = w / 2, ay = h - 28 * MM, hs = 12 * MM;
+      page.drawLine({ start: { x: ax, y: ay - 20 * MM }, end: { x: ax, y: ay }, thickness: 2.5, color: black });
+      page.drawLine({ start: { x: ax - hs / 2, y: ay - hs }, end: { x: ax, y: ay }, thickness: 2.5, color: black });
+      page.drawLine({ start: { x: ax + hs / 2, y: ay - hs }, end: { x: ax, y: ay }, thickness: 2.5, color: black });
+      var top = 'TOP';
+      page.drawText(top, { x: w / 2 - bold.widthOfTextAtSize(top, 16) / 2, y: h - 18 * MM, size: 16, font: bold, color: black });
+      var note = 'TEST SHEET / PAGE ' + p + ' OF 4';
+      page.drawText(note, { x: w / 2 - reg.widthOfTextAtSize(note, 9) / 2, y: 16 * MM, size: 9, font: reg, color: mid });
+      page.drawRectangle({ x: 9 * MM, y: 9 * MM, width: w - 18 * MM, height: h - 18 * MM, borderColor: mid, borderWidth: 0.5 });
+    }
+    return doc;
+  }
+
+  async function makeTestSheet(o) {
+    var L = o.PDFLib || root.PDFLib;
+    var pageW = o.pageWmm || o.sheetWmm / 2, pageH = o.pageHmm || o.sheetHmm;
+    var built = await buildTestSource(L, pageW, pageH, !!o.rtl);
+    // 방금 만든 문서는 글꼴 객체가 저장 전까지 비어 있으므로, 한 번 저장했다가 다시 불러와서 쓴다.
+    var src = await L.PDFDocument.load(await built.save());
+    var res = await imposeDocument({
+      PDFLib: L, srcDoc: src, N: 4, sizes: [4], rtl: !!o.rtl, flip: o.flip,
+      sheetWmm: o.sheetWmm, sheetHmm: o.sheetHmm, pageWmm: pageW, pageHmm: pageH,
+      trimMm: o.trimMm, marks: o.marks, labels: true, bookLabel: 'TEST', title: '방향 확인 테스트 시트'
+    });
+    return res;
+  }
+
+  var api = {
+    MM: MM, planSignatures: planSignatures, validateComposition: validateComposition,
+    imposeSheets: imposeSheets, computeGeometry: computeGeometry,
+    imposeDocument: imposeDocument, makeTestSheet: makeTestSheet, boxOf: boxOf
+  };
+  root.Impose = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var I = window.Impose, L = window.PDFLib;
+  var KEY = 'sacheol-teojabgi-v1';
+  var PAPERS = { A3: [420, 297], SRA3: [450, 320] };
+  var MM = 72 / 25.4;
+
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function fmtMB(bytes) { return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(bytes / 1024)) + 'KB'; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function tick() { return new Promise(function (r) { setTimeout(r, 30); }); }
+
+  /* ---------- 상태 ---------- */
+  function defaultBook(i) {
+    return {
+      name: '책 ' + (i + 1), n: 44, auto: true, sizesText: '', smallPos: 'end',
+      paper: 'A3', cw: 420, ch: 297, flip: 'v',
+      files: [], outputs: [], test: null, busy: false, msg: '', msgErr: false
+    };
+  }
+
+  function loadState() {
+    var s = { rtl: false, trim: 5, marks: true, books: [defaultBook(0), defaultBook(1)] };
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return s;
+      var p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') return s;
+      if (typeof p.rtl === 'boolean') s.rtl = p.rtl;
+      if (isFinite(p.trim)) s.trim = clamp(+p.trim, 0, 30);
+      if (typeof p.marks === 'boolean') s.marks = p.marks;
+      (p.books || []).slice(0, 2).forEach(function (pb, i) {
+        var b = s.books[i];
+        if (!pb || typeof pb !== 'object') return;
+        if (typeof pb.name === 'string') b.name = pb.name.slice(0, 30);
+        if (isFinite(pb.n)) b.n = clamp(Math.round(pb.n), 0, 400);
+        if (typeof pb.auto === 'boolean') b.auto = pb.auto;
+        if (typeof pb.sizesText === 'string') b.sizesText = pb.sizesText.slice(0, 80);
+        if (pb.smallPos === 'start' || pb.smallPos === 'end') b.smallPos = pb.smallPos;
+        if (pb.paper === 'A3' || pb.paper === 'SRA3' || pb.paper === 'custom') b.paper = pb.paper;
+        if (isFinite(pb.cw)) b.cw = clamp(+pb.cw, 50, 2000);
+        if (isFinite(pb.ch)) b.ch = clamp(+pb.ch, 50, 2000);
+        if (pb.flip === 'v' || pb.flip === 'h') b.flip = pb.flip;
+      });
+    } catch (e) { /* 저장소를 못 쓰면 기본값으로 */ }
+    return s;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        rtl: state.rtl, trim: state.trim, marks: state.marks,
+        books: state.books.map(function (b) {
+          return { name: b.name, n: b.n, auto: b.auto, sizesText: b.sizesText, smallPos: b.smallPos, paper: b.paper, cw: b.cw, ch: b.ch, flip: b.flip };
+        })
+      }));
+    } catch (e) { /* 무시 */ }
+  }
+
+  var state = loadState();
+  var downloads = null;        // 저장 기능(없으면 null)
+  var downloadsChecked = false;
+
+  /* ---------- 파생값 ---------- */
+  function sheetDims(b) {
+    if (b.paper === 'custom') return [Math.max(b.cw, b.ch), Math.min(b.cw, b.ch)];
+    return PAPERS[b.paper];
+  }
+
+  function parseSizes(text) {
+    var parts = String(text).split(/[\s,+·]+/).filter(Boolean);
+    var nums = parts.map(Number);
+    if (!parts.length || nums.some(function (v) { return !isFinite(v) || v <= 0 || Math.round(v) !== v; })) return null;
+    return nums;
+  }
+
+  function sizesOf(b) {
+    if (b.auto) return I.planSignatures(b.n, 16, b.smallPos);
+    return parseSizes(b.sizesText) || [];
+  }
+
+  function firstFile(b) { return b.files.find(function (f) { return f.pages; }) || null; }
+
+  function pageSizeOf(b) {
+    var f = firstFile(b);
+    return f ? [f.pw, f.ph] : null;
+  }
+
+  function problemsOf(b) {
+    var out = [];
+    var sizes = sizesOf(b);
+    if (!b.auto && !parseSizes(b.sizesText)) {
+      out.push({ level: 'error', msg: '접지 구성은 쉼표로 나눈 숫자로 적어 주세요. 예: 16, 16, 12' });
+    } else {
+      I.validateComposition(b.n, sizes).forEach(function (p) { out.push(p); });
+    }
+    var gp = geometryProblem(b);
+    if (gp) out.push({ level: 'error', msg: gp });
+    b.files.forEach(function (f) {
+      if (f.error) { out.push({ level: 'error', msg: f.error }); return; }
+      if (!f.pages) return;
+      if (b.n > 0 && f.pages !== b.n) out.push({ level: 'warn', msg: '“' + f.name + '” 파일은 ' + f.pages + '쪽인데 쪽수는 ' + b.n + '쪽이에요.' });
+      if (f.mixed) out.push({ level: 'warn', msg: '“' + f.name + '” 파일에 크기가 다른 쪽이 섞여 있어요. 첫 쪽(' + r1(f.pw) + '×' + r1(f.ph) + 'mm) 기준으로 맞춰요.' });
+    });
+    return out;
+  }
+
+  function geometryProblem(b) {
+    var dims = sheetDims(b), ps = pageSizeOf(b);
+    if (!ps) return null;
+    try { I.computeGeometry({ sheetW: dims[0], sheetH: dims[1], pageW: ps[0], pageH: ps[1] }); }
+    catch (e) { return e.message; }
+    return null;
+  }
+
+  function hasError(list) { return list.some(function (p) { return p.level === 'error'; }); }
+
+  /* ---------- DOM 도우미 ---------- */
+  function h(tag, props) {
+    var e = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach(function (k) {
+        var v = props[k];
+        if (v == null || v === false) return;
+        if (k === 'class') e.className = v;
+        else if (k === 'text') e.textContent = v;
+        else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+        else if (v === true) e.setAttribute(k, '');
+        else e.setAttribute(k, v);
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return e;
+  }
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+
+  /* ---------- 화면 뼈대 ---------- */
+  var booksEl = $('#books');
+
+  function bookHTML(i) {
+    var p = 'b' + i + '-';
+    return '' +
+      '<section class="card book" data-i="' + i + '" aria-label="책 ' + (i + 1) + ' 설정">' +
+      '<div class="bhead">' +
+      '<input class="name" id="' + p + 'name" type="text" maxlength="30" aria-label="책 이름" data-k="name">' +
+      '<p class="sum" data-r="sum"></p></div>' +
+      '<div class="fields">' +
+      '<div class="f"><label class="lab" for="' + p + 'n">쪽수</label><input id="' + p + 'n" type="number" min="4" step="4" data-k="n"></div>' +
+      '<div class="f"><label class="lab" for="' + p + 'paper">인쇄 용지 (가로로 놓음)</label>' +
+      '<select id="' + p + 'paper" data-k="paper"><option value="A3">A3 · 420×297mm</option><option value="SRA3">SRA3 · 450×320mm</option><option value="custom">직접 입력</option></select>' +
+      '<div class="custom" data-r="custom" hidden><input id="' + p + 'cw" type="number" min="50" max="2000" data-k="cw" aria-label="가로 mm"> × <input id="' + p + 'ch" type="number" min="50" max="2000" data-k="ch" aria-label="세로 mm"> mm</div></div>' +
+      '<div class="f wide"><span class="lab" id="' + p + 'fliplab">뒷면을 인쇄할 때 종이를 어떻게 뒤집나요?</span>' +
+      '<div class="seg" role="radiogroup" aria-labelledby="' + p + 'fliplab">' +
+      '<label><input type="radio" name="' + p + 'flip" value="v" data-k="flip"><span>좌우로 넘김 (세로축 기준)</span></label>' +
+      '<label><input type="radio" name="' + p + 'flip" value="h" data-k="flip"><span>위아래로 넘김 (가로축 기준)</span></label></div>' +
+      '<p class="hint">좌우로 넘김은 책장을 넘기듯 뒤집는 방식이에요. 리소를 한 면씩 다시 넣어 인쇄할 때는 보통 이쪽이에요. 기계 설정에 맞는지는 아래 테스트 시트로 확인하세요.</p></div>' +
+      '<div class="f wide"><label class="lab" for="' + p + 'sizes">접지 구성 (앞에서부터 접지마다 몇 쪽인지)</label>' +
+      '<div class="sizesrow"><input id="' + p + 'sizes" type="text" data-k="sizesText" autocomplete="off" spellcheck="false">' +
+      '<button type="button" class="btn small" data-act="auto" id="' + p + 'auto">자동으로</button>' +
+      '<label class="lab" for="' + p + 'small">작은 접지</label>' +
+      '<select id="' + p + 'small" data-k="smallPos"><option value="end">맨 뒤</option><option value="start">맨 앞</option></select></div></div>' +
+      '</div>' +
+      '<div class="notes-list" data-r="problems" aria-live="polite"></div>' +
+      '<div class="f"><span class="lab">원본 PDF (단면 페이지, 1쪽부터 순서대로)</span>' +
+      '<label class="drop" data-r="drop" for="' + p + 'file"><b>PDF를 끌어다 놓거나 눌러서 고르기</b><small>리소처럼 색마다 PDF가 따로면 여러 개를 함께 올리세요. 같은 방식으로 각각 만들어 드려요.</small></label>' +
+      '<input class="vh" id="' + p + 'file" type="file" accept="application/pdf,.pdf" multiple></div>' +
+      '<ul class="filelist" data-r="files"></ul>' +
+      '<div class="actions"><button type="button" class="btn primary" data-act="make" id="' + p + 'make">터잡기 PDF 만들기</button>' +
+      '<button type="button" class="btn" data-act="test" id="' + p + 'test">방향 테스트 시트</button>' +
+      '<span class="status" data-r="status" role="status"></span></div>' +
+      '<div class="outs" data-r="outs"></div>' +
+      '<details class="pv" data-r="pv" open><summary>접지별 앞뒷면 배치</summary><div data-r="pvbody"></div></details>' +
+      '</section>';
+  }
+
+  booksEl.innerHTML = bookHTML(0) + bookHTML(1);
+
+  function card(i) { return booksEl.children[i]; }
+  function part(i, r) { return $('[data-r="' + r + '"]', card(i)); }
+
+  /* ---------- 공통 설정 ---------- */
+  var elRtl = document.querySelectorAll('input[name="rtl"]');
+  var elTrim = $('#trim');
+  var elMarks = $('#marks');
+
+  function syncCommon() {
+    elRtl.forEach(function (r) { r.checked = (r.value === 'rtl') === state.rtl; });
+    elTrim.value = state.trim;
+    elMarks.checked = state.marks;
+    document.querySelectorAll('[data-trim]').forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-trim') === state.trim); });
+    var ref = null;
+    state.books.forEach(function (b) { if (!ref) ref = pageSizeOf(b); });
+    var pw = ref ? ref[0] : 210, ph = ref ? ref[1] : 297;
+    var fin = $('#fin');
+    fin.textContent = '';
+    if (state.trim > 0) {
+      var fw = pw - state.trim, fh = ph - state.trim * 2;
+      fin.appendChild(document.createTextNode('쪽 크기가 ' + r1(pw) + '×' + r1(ph) + 'mm' + (ref ? '' : '(A4 가정)') + '이면 머리·발·책배를 ' + state.trim + 'mm씩 재단한 완성 크기는 '));
+      fin.appendChild(h('b', { text: r1(fw) + ' × ' + r1(fh) + 'mm' }));
+      fin.appendChild(document.createTextNode('예요. 등 쪽은 자르지 않아요. 디자인의 바깥 ' + state.trim + 'mm는 잘려 나가요.'));
+    } else {
+      fin.textContent = '재단 여백이 0이라 표식과 라벨은 용지에 여유가 있을 때만 들어가요.';
+    }
+  }
+
+  elRtl.forEach(function (r) {
+    r.addEventListener('change', function () { if (r.checked) { state.rtl = r.value === 'rtl'; invalidateAll(); } });
+  });
+  elTrim.addEventListener('input', function () {
+    var v = parseFloat(elTrim.value);
+    state.trim = isFinite(v) ? clamp(v, 0, 30) : 0;
+    invalidateAll();
+  });
+  document.querySelectorAll('[data-trim]').forEach(function (btn) {
+    btn.addEventListener('click', function () { state.trim = +btn.getAttribute('data-trim'); elTrim.value = state.trim; invalidateAll(); });
+  });
+  elMarks.addEventListener('change', function () { state.marks = elMarks.checked; invalidateAll(); });
+
+  function invalidateAll() {
+    state.books.forEach(function (b) { b.outputs = []; b.test = null; });
+    saveState();
+    renderAll();
+  }
+
+  /* ---------- 책별 폼 바인딩 ---------- */
+  state.books.forEach(function (b, i) {
+    var c = card(i);
+    c.querySelectorAll('[data-k]').forEach(function (inp) {
+      var k = inp.getAttribute('data-k');
+      var evt = (inp.tagName === 'SELECT' || inp.type === 'radio') ? 'change' : 'input';
+      inp.addEventListener(evt, function () {
+        if (inp.type === 'radio' && !inp.checked) return;
+        if (k === 'name') b.name = inp.value.slice(0, 30);
+        else if (k === 'n') { var v = parseInt(inp.value, 10); b.n = isFinite(v) ? clamp(v, 0, 400) : 0; }
+        else if (k === 'cw' || k === 'ch') { var w = parseFloat(inp.value); b[k] = isFinite(w) ? clamp(w, 50, 2000) : 300; }
+        else if (k === 'sizesText') { b.auto = false; b.sizesText = inp.value; }
+        else b[k] = inp.value;
+        b.outputs = []; b.test = null;
+        saveState();
+        renderBook(i, k);
+      });
+    });
+    $('[data-act="auto"]', c).addEventListener('click', function () { b.auto = true; b.outputs = []; b.test = null; saveState(); renderBook(i); });
+    $('[data-act="make"]', c).addEventListener('click', function () { generate(i); });
+    $('[data-act="test"]', c).addEventListener('click', function () { makeTest(i); });
+
+    var fileInput = $('input[type="file"]', c);
+    fileInput.addEventListener('change', function () { addFiles(i, fileInput.files).then(function () { fileInput.value = ''; }); });
+    var drop = part(i, 'drop');
+    ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+    drop.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) addFiles(i, e.dataTransfer.files); });
+  });
+
+  /* ---------- 렌더링 ---------- */
+  function renderBook(i, changedKey) {
+    var b = state.books[i], c = card(i);
+    var sizes = sizesOf(b);
+    var probs = problemsOf(b);
+    var err = hasError(probs);
+
+    // 입력칸 동기화 (사용자가 지금 입력 중인 칸은 건드리지 않는다)
+    var active = document.activeElement;
+    function setVal(k, v) {
+      var inp = $('[data-k="' + k + '"]:not([type="radio"])', c);
+      if (inp && inp !== active && String(inp.value) !== String(v)) inp.value = v;
+    }
+    setVal('name', b.name);
+    setVal('n', b.n || '');
+    setVal('paper', b.paper);
+    setVal('cw', b.cw);
+    setVal('ch', b.ch);
+    setVal('smallPos', b.smallPos);
+    if (b.auto) setVal('sizesText', sizes.join(', '));
+    c.querySelectorAll('input[type="radio"][data-k="flip"]').forEach(function (r) { r.checked = r.value === b.flip; });
+    part(i, 'custom').hidden = b.paper !== 'custom';
+    $('[data-act="auto"]', c).disabled = b.auto;
+    $('select[data-k="smallPos"]', c).disabled = !b.auto;
+
+    // 요약
+    var sum = sizes.reduce(function (a, v) { return a + v; }, 0);
+    var sumEl = part(i, 'sum');
+    if (b.n > 0 && sizes.length && !hasError(I.validateComposition(b.n, sizes))) {
+      sumEl.textContent = '총 ' + b.n + '쪽 · 접지 ' + sizes.length + '개 (' + sizes.join(' + ') + ') · 종이 ' + (b.n / 4) + '장, 인쇄 ' + (b.n / 2) + '면';
+    } else {
+      sumEl.textContent = '쪽수와 접지 구성을 확인해 주세요.';
+    }
+
+    // 알림
+    var pl = part(i, 'problems');
+    pl.textContent = '';
+    probs.forEach(function (p) { pl.appendChild(h('div', { class: 'note ' + p.level, text: p.msg })); });
+
+    // 파일 목록
+    var fl = part(i, 'files');
+    fl.textContent = '';
+    b.files.forEach(function (f, k) {
+      var meta = f.loading ? '읽는 중…' : (f.error ? '읽지 못함' : f.pages + '쪽 · ' + r1(f.pw) + '×' + r1(f.ph) + 'mm · ' + fmtMB(f.size));
+      fl.appendChild(h('li', { class: 'file' },
+        h('span', { class: 'fn', text: f.name, title: f.name }),
+        h('span', { class: 'meta', text: meta }),
+        h('button', { type: 'button', class: 'x', 'aria-label': f.name + ' 빼기', text: '×', onclick: function () { b.files.splice(k, 1); b.outputs = []; b.test = null; renderAll(); } })
+      ));
+    });
+
+    // 버튼 상태·상태줄
+    var canMake = !err && b.files.some(function (f) { return f.pages; }) && !b.busy && !!downloads;
+    var makeBtn = $('[data-act="make"]', c), testBtn = $('[data-act="test"]', c);
+    makeBtn.disabled = !canMake;
+    makeBtn.textContent = b.busy ? '만드는 중…' : '터잡기 PDF 만들기';
+    testBtn.disabled = !!geometryProblem(b) || b.busy || !downloads;
+    var st = part(i, 'status');
+    st.textContent = b.msg || (!downloadsChecked ? '' : (!downloads ? '이 화면에서는 파일을 저장할 수 없어요. claude.ai에서 이 페이지를 직접 열어 주세요.' : (!b.files.length ? '원본 PDF를 올리면 만들 수 있어요.' : '')));
+    st.style.color = b.msgErr ? 'var(--bad)' : '';
+
+    // 결과물
+    var outs = part(i, 'outs');
+    outs.textContent = '';
+    b.outputs.forEach(function (o) { outs.appendChild(outRow(o, b)); });
+    if (b.outputs.length > 1) {
+      outs.appendChild(h('div', null, h('button', { type: 'button', class: 'btn small', text: '모두 저장', onclick: function () { saveAll(b); } })));
+    }
+    if (b.test) {
+      outs.appendChild(outRow(b.test, b));
+      outs.appendChild(h('p', { class: 'hint', text: '이 시트를 지금 설정대로 앞뒤로 인쇄해 반으로 접어 보세요. 1, 2, 3, 4가 순서대로 읽히고 TOP 글자가 모두 위쪽이면 맞는 설정이에요. 뒷면이 거꾸로면 뒤집는 방향을 바꿔 보세요.' }));
+    }
+
+    renderPreview(i, sizes, err);
+  }
+
+  function outRow(o, b) {
+    var row = h('div', { class: 'out' },
+      h('span', { class: 'fn', text: o.name }),
+      h('span', { class: 'meta', text: o.pages + '면 · ' + fmtMB(o.size) }),
+      h('button', { type: 'button', class: 'btn small primary', text: '저장', onclick: function (ev) { saveOne(o, ev.currentTarget, b); } })
+    );
+    if (o.warnings && o.warnings.length) {
+      var wrap = h('div', { style: 'flex-basis:100%', class: 'notes-list' });
+      o.warnings.forEach(function (w) { wrap.appendChild(h('div', { class: 'note warn', text: w })); });
+      row.appendChild(wrap);
+    }
+    return row;
+  }
+
+  function renderPreview(i, sizes, err) {
+    var b = state.books[i];
+    var body = part(i, 'pvbody');
+    var det = part(i, 'pv');
+    body.textContent = '';
+    var comp = I.validateComposition(b.n, sizes);
+    if (hasError(comp) || !sizes.length) { body.appendChild(h('p', { class: 'pvnote', text: '쪽수와 접지 구성이 맞으면 배치가 여기에 보여요.' })); return; }
+    var dims = sheetDims(b);
+    var sheets = I.imposeSheets(sizes, state.rtl);
+    var bySig = {};
+    sheets.forEach(function (s) { (bySig[s.sig] = bySig[s.sig] || []).push(s); });
+    var start = 1;
+    var flipH = b.flip === 'h';
+    Object.keys(bySig).forEach(function (key, idx) {
+      var list = bySig[key], n = list[0].sigSize;
+      var sd = h('details', { class: 'sig' });
+      if (idx === 0) sd.open = true;
+      sd.appendChild(h('summary', null, h('b', { text: '접지 ' + key }), ' · ' + start + '–' + (start + n - 1) + '쪽 · ' + n + '쪽 · 종이 ' + list.length + '장'));
+      var rows = h('div', { class: 'sheets' });
+      list.forEach(function (s) {
+        var label = '종이 ' + s.sheet + (s.sheet === 1 ? '\n가장 바깥' : (s.sheet === s.sheetCount ? '\n가장 안쪽' : ''));
+        var sl = h('div', { class: 'sl' });
+        label.split('\n').forEach(function (t, k) { if (k) sl.appendChild(document.createElement('br')); sl.appendChild(document.createTextNode(t)); });
+        var backCells = flipH ? [s.back[1], s.back[0]] : s.back;
+        rows.appendChild(h('div', { class: 'sheetrow' }, sl, face('앞면', s.front, false, dims), face('뒷면', backCells, flipH, dims)));
+      });
+      sd.appendChild(rows);
+      body.appendChild(sd);
+      start += n;
+    });
+    if (flipH) body.appendChild(h('p', { class: 'pvnote', text: '뒷면은 PDF 안에서 180° 돌려 놓아요. 종이를 위아래로 넘겨 보면 바로 읽히도록 맞춘 거예요.' }));
+    body.appendChild(h('p', { class: 'pvnote', text: '번호는 책 전체 기준 쪽이에요. 가운데 점선이 접는 선이고, 종이는 가장 바깥 것부터 차례로 끼워 넣어요.' }));
+  }
+
+  function face(label, pair, rot, dims) {
+    var m = h('div', { class: 'mini' + (rot ? ' rot' : ''), style: 'aspect-ratio:' + dims[0] + '/' + dims[1] },
+      h('span', { text: String(pair[0]) }), h('span', { text: String(pair[1]) }));
+    return h('div', { class: 'face' }, m, h('small', { text: label }));
+  }
+
+  function renderAll() {
+    syncCommon();
+    state.books.forEach(function (b, i) { renderBook(i); });
+  }
+
+  /* ---------- 파일 읽기 ---------- */
+  async function addFiles(i, fileList) {
+    var b = state.books[i];
+    var list = Array.prototype.slice.call(fileList || []);
+    for (var k = 0; k < list.length; k++) {
+      var file = list[k];
+      var entry = { id: Math.random().toString(36).slice(2), name: file.name, size: file.size, loading: true };
+      if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+        entry.loading = false; entry.error = '“' + file.name + '” 파일은 PDF가 아니에요.';
+        b.files.push(entry); renderBook(i); continue;
+      }
+      b.files.push(entry);
+      b.outputs = []; b.test = null;
+      renderBook(i);
+      await tick();
+      try {
+        var buf = await file.arrayBuffer();
+        var doc = await L.PDFDocument.load(buf, { updateMetadata: false });
+        var pages = doc.getPages();
+        if (!pages.length) throw new Error('empty');
+        var first = I.boxOf(pages[0]);
+        var mixed = false;
+        for (var q = 1; q < pages.length; q++) {
+          var bx = I.boxOf(pages[q]);
+          if (Math.abs(bx.width - first.width) > 1.5 || Math.abs(bx.height - first.height) > 1.5) { mixed = true; break; }
+        }
+        entry.buf = buf; entry.pages = pages.length; entry.pw = first.width / MM; entry.ph = first.height / MM; entry.mixed = mixed;
+      } catch (e) {
+        entry.error = (e && /encrypt/i.test(String(e.message || e) + String(e.name || '')))
+          ? '“' + file.name + '” 파일에 암호가 걸려 있어요. 암호를 풀고 다시 올려 주세요.'
+          : '“' + file.name + '” 파일을 읽지 못했어요. 깨졌거나 지원하지 않는 PDF일 수 있어요.';
+      }
+      entry.loading = false;
+      renderAll();
+    }
+  }
+
+  /* ---------- 만들기 / 저장 ---------- */
+  function cleanName(s) { return String(s).replace(/[\\/:*?"<>|]+/g, '_').replace(/\.pdf$/i, '').trim() || 'book'; }
+
+  async function generate(i) {
+    var b = state.books[i];
+    if (b.busy) return;
+    var sizes = sizesOf(b);
+    if (hasError(problemsOf(b))) return;
+    var files = b.files.filter(function (f) { return f.pages; });
+    if (!files.length) return;
+    b.busy = true; b.outputs = []; b.msgErr = false;
+    var dims = sheetDims(b);
+    try {
+      for (var k = 0; k < files.length; k++) {
+        b.msg = files.length > 1 ? (k + 1) + '/' + files.length + ' 만드는 중…' : '만드는 중…';
+        renderBook(i);
+        await tick();
+        var f = files[k];
+        var src = await L.PDFDocument.load(f.buf, { updateMetadata: false });
+        var res = await I.imposeDocument({
+          PDFLib: L, srcDoc: src, N: b.n, sizes: sizes, rtl: state.rtl, flip: b.flip,
+          sheetWmm: dims[0], sheetHmm: dims[1], trimMm: state.trim, marks: state.marks, labels: state.marks,
+          bookLabel: 'BOOK ' + (i + 1), layerLabel: files.length > 1 ? 'FILE ' + (k + 1) + '-' + files.length : '',
+          title: b.name + ' 터잡기'
+        });
+        b.outputs.push({
+          name: cleanName(b.name) + '_' + cleanName(f.name) + '_터잡기.pdf',
+          bytes: res.bytes, pages: res.pageCount, size: res.bytes.length, warnings: res.warnings
+        });
+      }
+      b.msg = '';
+    } catch (e) {
+      b.msg = '만들지 못했어요. ' + (e && e.message ? e.message : e); b.msgErr = true; b.outputs = [];
+    }
+    b.busy = false;
+    renderBook(i);
+  }
+
+  async function makeTest(i) {
+    var b = state.books[i];
+    if (b.busy) return;
+    b.busy = true; b.msg = '만드는 중…'; b.msgErr = false; b.test = null;
+    renderBook(i);
+    await tick();
+    try {
+      var dims = sheetDims(b);
+      var ps = pageSizeOf(b);
+      var res = await I.makeTestSheet({
+        PDFLib: L, sheetWmm: dims[0], sheetHmm: dims[1], pageWmm: ps ? ps[0] : undefined, pageHmm: ps ? ps[1] : undefined,
+        flip: b.flip, rtl: state.rtl, trimMm: state.trim, marks: state.marks
+      });
+      b.test = { name: cleanName(b.name) + '_방향테스트.pdf', bytes: res.bytes, pages: res.pageCount, size: res.bytes.length, warnings: [] };
+      b.msg = '';
+    } catch (e) {
+      b.msg = '테스트 시트를 만들지 못했어요. ' + (e && e.message ? e.message : e); b.msgErr = true;
+    }
+    b.busy = false;
+    renderBook(i);
+  }
+
+  function errText(e) {
+    var code = e && e.code;
+    if (code === 'declined') return '저장을 취소했어요.';
+    if (code === 'rate_limited') return '저장 창이 이미 열려 있어요. 잠시 뒤에 다시 눌러 주세요.';
+    if (code === 'host_unavailable') return '이 앱에서는 파일을 저장할 수 없어요. 브라우저나 컴퓨터에서 열어 주세요.';
+    if (code === 'too_large') return '파일이 너무 커서 저장하지 못했어요.';
+    return '저장하지 못했어요. 이 화면에서는 저장을 지원하지 않을 수 있어요.';
+  }
+
+  async function saveBytes(o) {
+    if (!downloads) throw { code: 'unavailable' };
+    return downloads.save({ filename: o.name, data: new Blob([o.bytes], { type: 'application/pdf' }) });
+  }
+
+  async function saveOne(o, btn, b) {
+    btn.disabled = true;
+    try { await saveBytes(o); b.msg = '저장했어요 · ' + o.name; b.msgErr = false; }
+    catch (e) { b.msg = errText(e); b.msgErr = (e && e.code) !== 'declined'; }
+    btn.disabled = false;
+    renderBook(state.books.indexOf(b));
+  }
+
+  async function saveAll(b) {
+    var done = 0;
+    for (var k = 0; k < b.outputs.length; k++) {
+      try { await saveBytes(b.outputs[k]); done++; }
+      catch (e) { b.msg = errText(e); b.msgErr = (e && e.code) !== 'declined'; renderBook(state.books.indexOf(b)); return; }
+    }
+    b.msg = done + '개를 저장했어요.'; b.msgErr = false;
+    renderBook(state.books.indexOf(b));
+  }
+
+  /* ---------- 시작 ---------- */
+  if (!L) {
+    var warn = h('div', { class: 'note error', text: 'PDF 처리 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. (접지 배치 미리보기는 그대로 쓸 수 있어요.)' });
+    document.querySelector('.top').appendChild(warn);
+  }
+  renderAll();
+
+  function resolveDownloads() {
+    if (window.claude && typeof window.claude.use === 'function') {
+      window.claude.use('downloads').then(function (d) { downloads = d || null; downloadsChecked = true; renderAll(); },
+        function () { downloads = null; downloadsChecked = true; renderAll(); });
+    } else { downloadsChecked = true; renderAll(); }
+  }
+  resolveDownloads();
+  window.__teojab = { state: state, renderAll: renderAll };
+})();
+
+</script>
+</body>
+</html>
